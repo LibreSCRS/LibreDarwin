@@ -1286,7 +1286,12 @@ private:
 // the request, answer nothing) is exactly what a wedged prompter looks like
 // on the wire. Run under ctest's own --timeout so a regression that drops the
 // bound shows up as a timeout, not a hang.
-TEST(MacPrompterClient, SilentPrompterTimesOut)
+//
+// The verdict is Error, not Timeout: Timeout is the prompter saying the
+// holder's entry time ran out on a window it showed, and a helper that never
+// answered showed nothing this agent can vouch for. Reported as Timeout, a
+// wedged helper would reach the client as the holder's own inaction.
+TEST(MacPrompterClient, SilentPrompterIsAPrompterFault)
 {
     const std::string path = uniquePath();
     SilentPrompter server(path);
@@ -1296,7 +1301,8 @@ TEST(MacPrompterClient, SilentPrompterTimesOut)
     const auto r = client.requestPin(Agent::PromptOptions{});
     const auto elapsed = std::chrono::steady_clock::now() - begun;
 
-    EXPECT_EQ(r.status, Agent::PromptStatus::Timeout);
+    EXPECT_EQ(r.status, Agent::PromptStatus::Error);
+    EXPECT_FALSE(r.userMessage.empty());
     EXPECT_FALSE(r.secret.has_value());
     EXPECT_LT(elapsed, std::chrono::seconds(2)) << "the injected budget, not the production one, must bound the wait";
 }
@@ -1304,7 +1310,7 @@ TEST(MacPrompterClient, SilentPrompterTimesOut)
 // requestPinChange() takes the identical connect/send/bounded-recv shape as
 // request() and runs inside the same kind of card operation (a PIN change),
 // so the fix above must cover it too -- not just requestPin/Can/Mrz.
-TEST(MacPrompterClient, SilentPrompterTimesOutOnPinChange)
+TEST(MacPrompterClient, SilentPrompterIsAPrompterFaultOnPinChange)
 {
     const std::string path = uniquePath();
     SilentPrompter server(path);
@@ -1314,7 +1320,8 @@ TEST(MacPrompterClient, SilentPrompterTimesOutOnPinChange)
     const auto r = client.requestPinChange(Agent::PromptOptions{});
     const auto elapsed = std::chrono::steady_clock::now() - begun;
 
-    EXPECT_EQ(r.status, Agent::PromptStatus::Timeout);
+    EXPECT_EQ(r.status, Agent::PromptStatus::Error);
+    EXPECT_FALSE(r.userMessage.empty());
     EXPECT_FALSE(r.current.has_value());
     EXPECT_FALSE(r.newPin.has_value());
     EXPECT_LT(elapsed, std::chrono::seconds(2)) << "the injected budget, not the production one, must bound the wait";

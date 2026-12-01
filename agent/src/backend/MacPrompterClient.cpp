@@ -89,7 +89,10 @@ static_assert(kPromptReceiveBudget > Agent::Operations::kLongestDeadline,
 // What recvFrameBounded's bounded receive came back with, beyond a frame:
 //   * TimedOut -- the budget expired on a peer that took the request and then
 //     went silent: wedged, not dead (a dead helper closes the socket, which
-//     surfaces as RecvFailed below instead).
+//     surfaces as RecvFailed below instead). Both callers report it as
+//     PromptStatus::Error: PromptStatus::Timeout is the prompter's own word
+//     for an entry window whose clock ran out, and a helper that never
+//     answered showed no window this agent can vouch for.
 //   * RecvFailed -- every other recvFrame failure (malformed header, EOF,
 //     I/O error).
 enum class BoundedReceiveError : std::uint8_t { TimedOut, RecvFailed };
@@ -331,9 +334,7 @@ Agent::PromptResult MacPrompterClient::request(wire::PromptKind kind, const Agen
     auto received = recvFrameBounded(fd.get());
     if (!received.has_value()) {
         if (received.error() == BoundedReceiveError::TimedOut) {
-            Agent::PromptResult result;
-            result.status = Agent::PromptStatus::Timeout;
-            return result;
+            return errorResult("prompter did not answer in time");
         }
         return errorResult("prompter recv failed");
     }
@@ -419,9 +420,7 @@ Agent::PinChangePromptResult MacPrompterClient::requestPinChange(const Agent::Pr
     auto received = recvFrameBounded(fd.get());
     if (!received.has_value()) {
         if (received.error() == BoundedReceiveError::TimedOut) {
-            Agent::PinChangePromptResult result;
-            result.status = Agent::PromptStatus::Timeout;
-            return result;
+            return changeErrorResult("prompter did not answer in time");
         }
         return changeErrorResult("prompter recv failed");
     }

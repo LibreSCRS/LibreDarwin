@@ -146,6 +146,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   profile. The agent's container, its sockets and the group it requires of
   its peers all follow the one rule.
 
+- **A prompter that takes a request and never answers is reported as a
+  prompter failure**, not as an entry window that timed out. After 330 s
+  without a reply the agent gave the operation the same verdict as a window
+  whose countdown ran out, so a helper that showed nothing looked to the
+  client like a person who did not type in time. A timeout now only ever
+  means the prompter itself said the window's clock ran out.
 - The launchd job keeps an agent that exited cleanly stopped
   (`KeepAlive` = `SuccessfulExit: false`, `ThrottleInterval` 10 s): stopping the
   agent on purpose no longer starts it again at once. A crash is still
