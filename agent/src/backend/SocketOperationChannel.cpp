@@ -99,6 +99,7 @@ A::Wire::CertInfo toCertInfo(const A::CertSnapshot& c)
     out.keyType = c.keyType;
     out.keyBits = c.keyBits;
     out.canDerive = c.canDerive;
+    out.canSignPss = c.canSignPss;
     for (const auto& group : c.fields) {
         std::map<std::string, A::Wire::CertField> fields;
         for (const auto& f : group.fields) {

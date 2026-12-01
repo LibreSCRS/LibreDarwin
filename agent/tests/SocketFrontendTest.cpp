@@ -2318,6 +2318,19 @@ TEST(SocketFrontend, ARawSignWithAnUnknownMechanismIsInvalidRequest)
     EXPECT_EQ(errName(served), "UnknownCard") << "the connection survived and the known mechanism reached the broker";
 }
 
+// The RSA-PSS tokens are mechanisms this host serves: one named over a reader
+// with no card goes on to the broker like any other, and a token of the same
+// family the agent does not offer is still refused at the door.
+TEST(SocketFrontend, ARawSignNamingAnRsaPssMechanismReachesTheBroker)
+{
+    Rig rig;
+    const std::vector<std::uint8_t> digest(32, 0x01);
+    const auto served = rig.roundTrip(46, Agent::Wire::PkSignRaw{"nope", "c", "rsa-pss-sha256", digest});
+    EXPECT_EQ(errName(served), "UnknownCard") << "the mechanism is known, so the answer is the broker's";
+    const auto refused = rig.roundTrip(47, Agent::Wire::PkSignRaw{"nope", "c", "rsa-pss-sha1", digest});
+    EXPECT_EQ(errName(refused), "InvalidRequest");
+}
+
 TEST(SocketFrontend, ARawDecryptWithAnUnknownMechanismIsInvalidRequest)
 {
     Rig rig;

@@ -532,4 +532,44 @@ TEST(SocketOperationChannel, CertificatesResultCarriesTheKeyFacts)
     std::filesystem::remove(w.path);
 }
 
+// Whether the agent signs RSA-PSS with a key rides its certificate, and a
+// client offers the PSS algorithms from it: a key that can must say so, and
+// one that cannot must not.
+TEST(SocketOperationChannel, CertificatesResultSaysWhichKeysSignRsaPss)
+{
+    Wired w = wireUp();
+    ASSERT_NE(w.connId, 0u);
+    auto state = std::make_shared<Ops::OperationState>();
+    SocketOperationChannel channel(*w.tr, w.connId, 25, state);
+
+    A::CertSnapshot pss;
+    pss.certId = "pss";
+    pss.signingCapable = true;
+    pss.keyType = A::KeyType::Rsa;
+    pss.keyBits = 2048;
+    pss.canSignPss = true;
+    A::CertSnapshot plain = pss;
+    plain.certId = "plain";
+    plain.canSignPss = false;
+    EXPECT_TRUE(channel.emitResult(Ops::ResultPayload{std::vector<A::CertSnapshot>{pss, plain}}));
+
+    A::Wire::CborValue event;
+    ASSERT_NO_FATAL_FAILURE(recvEvent(w.client, event));
+    const auto* certs = event.find("result")->find("certs")->asArray();
+    ASSERT_NE(certs, nullptr);
+    ASSERT_EQ(certs->size(), 2u);
+    const auto flagOf = [](const A::Wire::CborValue& c) -> std::optional<bool> {
+        const auto* v = c.find("canSignPss");
+        return v == nullptr ? std::nullopt : v->asBool();
+    };
+    EXPECT_EQ(*(*certs)[0].find("certId")->asText(), "pss");
+    EXPECT_EQ(flagOf((*certs)[0]), std::optional<bool>{true});
+    EXPECT_EQ(*(*certs)[1].find("certId")->asText(), "plain");
+    EXPECT_EQ(flagOf((*certs)[1]), std::optional<bool>{false});
+
+    ::close(w.client);
+    w.tr.reset();
+    std::filesystem::remove(w.path);
+}
+
 } // namespace

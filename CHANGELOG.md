@@ -68,6 +68,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **The socket agent says which RSA keys sign RSA-PSS.** Every certificate in
+  the list it returns carries `canSignPss`, true for an RSA key the agent
+  signs `rsa-pss-sha256`, `rsa-pss-sha384` and `rsa-pss-sha512` with through
+  `Pkcs11.SignRaw`, so a client offers RSA-PSS only for a key that signs it.
+
 - **The socket agent tells its clients when a quiesce ends.** After the
   machine wakes, the screen unlocks or your session becomes the active one
   again, every client hears `AgentResumed` with the reason that ended, so
