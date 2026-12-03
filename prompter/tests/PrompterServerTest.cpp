@@ -998,6 +998,10 @@ TEST(ArtifactText, ThePkcs11TokensReadAsOperations)
     const auto derive = operationForArtifact("pkcs11-derive");
     ASSERT_TRUE(derive.has_value());
     EXPECT_STREQ(derive->key, "prompter_operation_pkcs11_derive");
+    const auto qualified = operationForArtifact("pkcs11-qualified");
+    ASSERT_TRUE(qualified.has_value());
+    EXPECT_STREQ(qualified->key, "prompter_operation_pkcs11_qualified");
+    EXPECT_STREQ(qualified->fallback, "Qualified electronic signature");
     EXPECT_FALSE(operationForArtifact("invoice.pdf").has_value()) << "a document name stays a document";
     EXPECT_FALSE(operationForArtifact("").has_value());
 }

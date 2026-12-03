@@ -68,6 +68,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **The PIN prompt names a qualified electronic signature.** A signature with
+  a key whose certificate is qualified for electronic signatures reads
+  "Qualified electronic signature" instead of the generic token operation.
+
 - **The socket agent says which RSA keys sign RSA-PSS.** Every certificate in
   the list it returns carries `canSignPss`, true for an RSA key the agent
   signs `rsa-pss-sha256`, `rsa-pss-sha384` and `rsa-pss-sha512` with through

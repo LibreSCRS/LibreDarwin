@@ -23,6 +23,9 @@ struct ArtifactOperation
     if (artifact == "pkcs11-derive") {
         return ArtifactOperation{"prompter_operation_pkcs11_derive", "Key agreement with the card key"};
     }
+    if (artifact == "pkcs11-qualified") {
+        return ArtifactOperation{"prompter_operation_pkcs11_qualified", "Qualified electronic signature"};
+    }
     return std::nullopt;
 }
 
